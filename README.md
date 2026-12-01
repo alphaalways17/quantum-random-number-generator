@@ -62,7 +62,7 @@ The noise probability controls the strength of the simulated depolarizing error.
 - Matplotlib
 ## Conclusion
 This project demonstrates quantum random number generation through superposition and measurement. It also provides a simulation-based study of how depolarizing noise affects quantum circuits.
-## Future Scope
+## Future Scopes
 - Explore different quantum noise models.
 - Implement error mitigation techniques.
 - Compare simulated results with real quantum hardware.
