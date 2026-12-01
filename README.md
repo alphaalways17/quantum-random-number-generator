@@ -39,7 +39,7 @@ The output contains decimal outcomes from 0 to 7 and their corresponding frequen
 ## Noise Analysis
 ### Ideal vs Noisy QRNG Comparison
 
-![QRNG Noise Comparison](qrng_noise_comparison.png)
+![QRNG Noise Comparison](qrng/qrng_noise_comparison.png)
 The project uses a depolarizing noise model to investigate the effect of noise on Hadamard gates.
 Example:
 ```python
