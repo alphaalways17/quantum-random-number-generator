@@ -1,42 +1,44 @@
-# qrng/runner.py
 from qiskit_aer import AerSimulator
-from qiskit import transpile
-from qiskit.visualization import plot_histogram
-import random
-
-from qrng.circuit import build_qrng
-
-def run_qrng(num_outcomes: int, shots: int = 1, visualize: bool = False):
+from qiskit_aer.noise import NoiseModel, depolarizing_error
+from .circuit import create_qrng_circuit
+import math
+def run_qrng(num_outcomes=8, shots=100, noise_probability=0.0):
     """
-    Run the Quantum Random Number Generator circuit.
+    Generate quantum random numbers.
 
-    Args:
-        num_outcomes (int): Number of possible random outcomes (n).
-        shots (int): Number of times to run the circuit.
-        visualize (bool): If True, show histogram of results.
-
-    Returns:
-        int: A random number between 0 and num_outcomes-1.
+    num_outcomes: Number of possible outcomes (must be a power of 2).
+    shots: Number of measurements.
+    noise_probability: Depolarizing noise probability (0 to 1).
     """
-    # Build the circuit
-    qc, k = build_qrng(num_outcomes)
 
-    # Use Aer simulator
-    simulator = AerSimulator()
-    compiled_circuit = transpile(qc, simulator)
+    if num_outcomes < 2 or (num_outcomes & (num_outcomes - 1)) != 0:
+        raise ValueError("num_outcomes must be a power of 2.")
 
-    # Run the circuit
-    result = simulator.run(compiled_circuit, shots=shots).result()
+    if shots < 1:
+        raise ValueError("shots must be at least 1.")
+
+    if not 0 <= noise_probability <= 1:
+        raise ValueError("noise_probability must be between 0 and 1.")
+
+    num_qubits = int(math.log2(num_outcomes))
+    circuit = create_qrng_circuit(num_qubits)
+
+    # Configure simulator
+    if noise_probability > 0:
+        noise_model = NoiseModel()
+        error = depolarizing_error(noise_probability, 1)
+        noise_model.add_all_qubit_quantum_error(error, ["h"])
+        simulator = AerSimulator(noise_model=noise_model)
+    else:
+        simulator = AerSimulator()
+
+    result = simulator.run(circuit, shots=shots).result()
     counts = result.get_counts()
 
-    if visualize:
-        plot_histogram(counts).show()
+    # Convert binary outcomes into decimal numbers
+    decimal_counts = {
+        int(binary, 2): frequency
+        for binary, frequency in counts.items()
+    }
 
-    # Convert bitstrings to integers
-    outcomes = [int(bitstring, 2) for bitstring in counts.keys()]
-
-    # Filter to valid outcomes (0 to num_outcomes-1)
-    valid_outcomes = [o for o in outcomes if o < num_outcomes]
-
-    # Pick one random outcome from the measurement results
-    return random.choice(valid_outcomes)
+    return decimal_counts
